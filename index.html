@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>减脂期饮食指南 - 你的专属健康方案</title>
+
+<!-- PWA Meta Tags -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="减脂指南">
+<link rel="apple-touch-icon" href="images/icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============ Questionnaire Modal (first-time) ============ -->
+<div class="modal-overlay hidden" id="questionnaireModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="icon">🥗</div>
+      <h2>定制你的减脂方案</h2>
+      <p>填写以下信息，AI 为你生成专属饮食指南</p>
+    </div>
+    <form id="questionnaireForm" novalidate>
+      <div class="form-row"><div class="form-group"><label>⚖️ 当前体重 (kg)</label><input type="number" class="input-field" id="currentWeight" placeholder="例如: 75" min="30" max="300" step="0.1" required><div class="form-hint" id="hintCurrentWeight"></div></div>
+      <div class="form-group"><label>🎯 目标体重 (kg)</label><input type="number" class="input-field" id="targetWeight" placeholder="例如: 65" min="30" max="300" step="0.1" required><div class="form-hint" id="hintTargetWeight"></div></div></div>
+      <div class="form-row"><div class="form-group"><label>📅 减脂周期 (周)</label><input type="number" class="input-field" id="duration" placeholder="例如: 8" min="1" max="52" required><div class="form-hint" id="hintDuration"></div></div>
+      <div class="form-group"><label>📏 身高 (cm)</label><input type="number" class="input-field" id="height" placeholder="例如: 170" min="100" max="250" required><div class="form-hint" id="hintHeight"></div></div></div>
+      <div class="form-row"><div class="form-group"><label>🎂 年龄</label><input type="number" class="input-field" id="age" placeholder="例如: 28" min="10" max="100" required><div class="form-hint" id="hintAge"></div></div>
+      <div class="form-group"><label>👤 性别</label><select class="select-field" id="gender" required><option value="">请选择</option><option value="male">男性</option><option value="female">女性</option></select><div class="form-hint" id="hintGender"></div></div></div>
+      <div class="form-group"><label>🏃 运动水平</label><select class="select-field" id="activity" required><option value="">请选择</option><option value="1.2">久坐不动（几乎不运动）</option><option value="1.375">轻度活动（每周运动1-3天）</option><option value="1.55" selected>中度活动（每周运动3-5天）</option><option value="1.725">高度活跃（每周运动6-7天）</option><option value="1.9">高强度活跃（每天高强度运动）</option></select><div class="form-hint" id="hintActivity"></div></div>
+          <div class="form-row"><div class="form-group"><label>👤 姓名</label><input type="text" class="input-field" id="userName" placeholder="请输入你的名字" required><div class="form-hint" id="hintName"></div></div>
+          <div class="form-group"><label>📱 手机号</label><div class="phone-wrap"><span class="phone-prefix">+86</span><input type="tel" class="input-field phone-input" id="userPhone" placeholder="请输入手机号" required></div><div class="form-hint" id="hintPhone"></div></div></div>
+      <button type="button" class="optional-toggle" id="optionalToggle" onclick="toggleOptionalFields()"><span>📋 补充信息（可选，点此展开）</span><span class="toggle-icon">▼</span></button>
+      <div class="optional-fields" id="optionalFields">
+        <div class="form-group"><label>🚫 食物过敏 / 忌口</label><input type="text" class="input-field" id="allergies" placeholder="例如: 花生、海鲜、奶制品"><div class="form-hint info">⚠️ 填写后方案将自动避开相关食材</div></div>
+        <div class="form-group"><label>🍽️ 饮食偏好</label><select class="select-field" id="dietPreference"><option value="">无特殊偏好</option><option value="high-protein">高蛋白优先（蛋白质+25%）</option><option value="low-carb">低碳水优先（碳水-15%）</option><option value="mediterranean">地中海式（增加优质脂肪）</option><option value="vegetarian">蛋奶素食（植物蛋白替代）</option></select><div class="form-hint info">💡 根据偏好微调营养素配比</div></div>
+        <div class="form-group"><label>💊 每日热量预算上限 (kcal，可选)</label><input type="number" class="input-field" id="customCalorieCap" placeholder="留空由系统自动计算" min="1000" max="3500" step="50"><div class="form-hint info">💡 留空自动计算最优值</div></div>
+      </div>
+      <button type="submit" class="btn btn-primary">🚀 生成我的减脂方案</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ Daily Check-in Modal (returning users) ============ -->
+<div class="modal-overlay hidden" id="checkinModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="icon" id="checkinIcon">📋</div>
+      <h2 id="checkinTitle">每日打卡</h2>
+      <p id="checkinSubtitle">记录今天的进展，让减脂更有方向</p>
+    </div>
+    <form id="checkinForm">
+      <div class="form-row">
+        <div class="form-group">
+          <label>⚖️ 今天体重 (kg)</label>
+          <input type="number" class="input-field" id="checkinWeight" placeholder="例如: 74.5" min="30" max="300" step="0.1" required>
+          <div class="form-hint" id="hintCheckinWeight"></div>
+        </div>
+        <div class="form-group">
+          <label>😊 今天状态</label>
+          <select class="select-field" id="checkinMood" required>
+            <option value="5">😄 精力充沛</option>
+            <option value="4">🙂 感觉不错</option>
+            <option value="3" selected>😐 一般般</option>
+            <option value="2">😣 有点难熬</option>
+            <option value="1">😩 快坚持不住了</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>📝 今天有什么想记录的？（可选）</label>
+        <input type="text" class="input-field" id="checkinNote" placeholder="例如: 昨晚没睡好、今天运动了、吃了顿大餐...">
+      </div>
+      <button type="submit" class="btn btn-primary">✅ 完成打卡</button>
+      <button type="button" class="btn-skip" onclick="skipCheckin()">跳过，直接查看方案</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ Motivation Animation Overlay ============ -->
+<div class="motivation-overlay hidden" id="motivationOverlay">
+  <div class="motivation-content">
+    <div class="fire-ring"></div>
+    <div class="motivation-text">🔥 突破自我，重塑新生 🔥</div>
+    <div class="motivation-sub">每一滴汗水都在雕刻更好的自己</div>
+    <div class="countdown-bar"><div class="countdown-bar-fill"></div></div>
+  </div>
+  <div id="particlesContainer" style="position:absolute;inset:0;overflow:hidden;pointer-events:none;"></div>
+</div>
+
+<!-- ============ Celebration Overlay (goal reached, 5s) ============ -->
+<div class="celebration-overlay hidden" id="celebrationOverlay">
+  <div class="celebration-content">
+    <span class="trophy-icon">🏆</span>
+    <div class="celebration-title">🎉 恭喜达成目标！</div>
+    <div class="celebration-sub">你的自律和坚持，终于开花结果</div>
+    <div class="celebration-stats" id="celebrationStats"></div>
+    <div class="celebration-countdown" id="celebrationCountdown">5 秒后进入维持方案...</div>
+  </div>
+  <div id="confettiContainer" style="position:absolute;inset:0;overflow:hidden;pointer-events:none;"></div>
+</div>
+
+<!-- ============ Ranking Overlay ============ -->
+<div class="ranking-overlay hidden" id="rankingOverlay">
+  <div class="ranking-content">
+    <div class="ranking-medal">&#x1F3C5;</div>
+    <div class="ranking-title">太厉害了！</div>
+    <div class="ranking-sub">你已经超越了 <strong class="ranking-pct" id="rankingPct">85%</strong> 的减脂者</div>
+    <div class="ranking-stats" id="rankingStats"></div>
+    <div class="ranking-bar-wrap"><div class="ranking-bar-fill" id="rankingBar"></div></div>
+    <p style="color:rgba(255,255,255,0.5);font-size:12px;margin-top:20px;">3 秒后进入下一目标...</p>
+  </div>
+</div>
+
+<!-- ============ Next Goal Modal ============ -->
+<div class="modal-overlay hidden" id="nextGoalModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="icon">&#x1F3AF;</div>
+      <h2>制定下一个目标</h2>
+      <p>保持自律，继续雕刻更好的自己</p>
+    </div>
+    <form id="nextGoalForm" novalidate>
+      <div class="form-row">
+        <div class="form-group"><label>&#x26A1; 最新体重 (kg)</label><input type="number" class="input-field" id="nextCurrentWeight" step="0.1" required readonly></div>
+        <div class="form-group"><label>&#x1F3AF; 新目标体重 (kg)</label><input type="number" class="input-field" id="nextTargetWeight" placeholder="例如: 60" min="30" max="300" step="0.1" required></div>
+      </div>
+      <div class="form-group"><label>&#x1F4C5; 计划周期 (周)</label><input type="number" class="input-field" id="nextDuration" placeholder="例如: 8" min="1" max="52" required></div>
+      <button type="submit" class="btn btn-primary">&#x1F680; 开启新征程</button>
+      <button type="button" class="btn-skip" onclick="skipNextGoal()">暂时跳过，先看看维持方案</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ Main Dashboard ============ -->
+<div class="main-container hidden" id="mainDashboard">
+  <div class="dashboard-header">
+    <h1>🥗 你的专属减脂饮食指南</h1>
+    <p class="subtitle" id="dashboardSubtitle">科学定制 · 健康减脂 · 持之以恒</p>
+  </div>
+
+  <!-- Status Banner -->
+  <div id="statusBanner"></div>
+
+  <div class="user-info-bar" id="userInfoBar"></div>
+
+  <!-- Progress Tracking (returning users only) -->
+  <div id="progressSection"></div>
+
+  <!-- Stats Overview -->
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <!-- Calorie Comparison -->
+  <div class="section">
+    <div class="section-title">你每天怎么吃</div>
+    <div class="comparison-container" id="comparisonContainer"></div>
+    <p style="font-size:13px;color:var(--text-light);margin-top:8px;">
+      💡 每天制造约 <strong id="deficitDisplay" style="color:var(--green-dark);">500</strong> kcal 的热量缺口，安全范围为每日 300~750 kcal。
+    </p>
+  </div>
+  <!-- Two-Phase Diet Plan -->
+  <div class="section">
+    <div class="section-title">你的减脂节奏</div>
+    <div id="twoPhaseContainer"></div>
+  </div>
+
+  <!-- Macro Breakdown -->
+  <div class="section">
+    <div class="section-title">蛋白质、碳水和脂肪怎么搭</div>
+    <div class="macro-grid" id="macroGrid"></div>
+  </div>
+
+  <!-- ============ 生活方式追踪 (Tab式布局) ============ -->
+  <div class="section lifestyle-section">
+    <div class="lifestyle-tabs" id="lifestyleTabs">
+      <button class="ltab active" data-tab="water"><span class="ltab-icon">💧</span>饮水</button>
+      <button class="ltab" data-tab="exercise"><span class="ltab-icon">🏃</span>锻炼</button>
+      <button class="ltab" data-tab="rest"><span class="ltab-icon">😴</span>休息</button>
+      <button class="ltab highlight" data-tab="otherdiet"><span class="ltab-icon">🍽️</span>其他饮食<span class="ltab-badge">NEW</span></button>
+    </div>
+
+    <!-- Tab 1: 饮水 -->
+    <div class="ltab-content active" id="tab-water">
+      <div class="water-dashboard">
+        <div class="water-progress-ring">
+          <svg viewBox="0 0 120 120" class="water-ring-svg">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="#2a2a4a" stroke-width="8"/>
+            <circle cx="60" cy="60" r="52" fill="none" stroke="url(#waterGrad)" stroke-width="8" stroke-linecap="round" id="waterRingCircle" stroke-dasharray="0 327" transform="rotate(-90 60 60)" style="transition: stroke-dasharray 0.6s ease;"/>
+            <defs><linearGradient id="waterGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#2196F3"/><stop offset="100%" stop-color="#00BCD4"/></linearGradient></defs>
+          </svg>
+          <div class="water-ring-text"><span class="water-ring-val" id="waterRingVal">0</span><span class="water-ring-unit">ml</span></div>
+        </div>
+        <div class="water-stats">
+          <div class="water-stat-item"><span class="wsi-val" id="waterTargetNew">0 ml</span><span class="wsi-lbl">今日目标</span></div>
+          <div class="water-stat-item"><span class="wsi-val" id="waterRemaining">0 ml</span><span class="wsi-lbl">还需补充</span></div>
+          <div class="water-stat-item"><span class="wsi-val" id="waterPct">0%</span><span class="wsi-lbl">完成度</span></div>
+        </div>
+        <div class="quick-water-btns">
+          <button class="qwb" onclick="addWater(150)">💧 150ml<br><small>小半杯</small></button>
+          <button class="qwb" onclick="addWater(250)">🥛 250ml<br><small>一杯水</small></button>
+          <button class="qwb" onclick="addWater(350)">🍶 350ml<br><small>一瓶水</small></button>
+          <button class="qwb" onclick="addWater(500)">🫗 500ml<br><small>大瓶水</small></button>
+        </div>
+        <div class="water-glasses" id="waterGlasses" style="margin-top:12px;"></div>
+        <p style="font-size:12px;color:var(--text-light);margin-top:8px;" id="waterTip"></p>
+      </div>
+    </div>
+
+    <!-- Tab 2: 锻炼 -->
+    <div class="ltab-content" id="tab-exercise">
+      <div class="exercise-grid" id="exerciseGrid"></div>
+      <div class="exercise-today" id="exerciseToday" style="margin-top:16px;"></div>
+    </div>
+
+    <!-- Tab 3: 休息 -->
+    <div class="ltab-content" id="tab-rest">
+      <div class="sleep-tracker">
+        <div class="sleep-input-row">
+          <div class="sleep-field"><label>😴 昨晚睡眠时长</label><div class="sleep-hours-input"><input type="number" id="sleepHours" min="0" max="16" step="0.5" placeholder="7.5" class="input-field sleep-input"><span>小时</span></div></div>
+          <div class="sleep-field"><label>⭐ 睡眠质量</label><div class="sleep-stars" id="sleepStars"><span data-s="1">☆</span><span data-s="2">☆</span><span data-s="3">☆</span><span data-s="4">☆</span><span data-s="5">☆</span></div></div>
+          <button class="btn btn-primary" onclick="saveSleep()" style="width:auto;padding:10px 20px;font-size:13px;">💾 保存</button>
+        </div>
+        <div class="sleep-advice" id="sleepAdvice" style="margin-top:12px;"></div>
+      </div>
+      <div class="recovery-timeline" id="recoveryTimeline" style="margin-top:16px;"></div>
+    </div>
+
+    <!-- Tab 4: 其他饮食 (NEW) -->
+    <div class="ltab-content" id="tab-otherdiet">
+      <div class="otherdiet-intro">
+        <p>📝 记录今天<strong>推荐饮食之外</strong>的所有食物 — 零食、奶茶、聚餐、加餐都算</p>
+      </div>
+      <div class="otherdiet-rows" id="otherdietRows">
+        <!-- Dynamic rows injected by JS -->
+      </div>
+      <button class="otherdiet-add-btn" onclick="addOtherDietRow()">
+        <span>＋</span> 添加一行食物
+      </button>
+      <button class="btn btn-primary" onclick="analyzeOtherDiet()" style="margin-top:16px;">
+        🔍 分析我的饮食
+      </button>
+      <div class="analysis-result hidden" id="analysisResult">
+        <!-- Analysis results rendered here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Meal Schedule -->
+  <div class="section">
+    <div class="section-title">一周吃什么</div>
+    <div class="meal-timeline" id="mealTimeline"></div>
+  </div>
+
+  <!-- Recipes -->
+  <div class="section">
+    <div class="section-title">减脂餐怎么做好吃</div>
+    <div class="accordion" id="recipeAccordion"></div>
+  </div>
+
+  <!-- Tips -->
+  <div class="section">
+    <div class="section-title">几个容易踩的坑</div>
+    <div class="tips-list">
+      <div class="tip-item"><span class="tip-icon">😴</span><div class="tip-text"><strong>保证充足睡眠</strong><br>每天7-8小时优质睡眠，睡眠不足会升高皮质醇，影响脂肪代谢。</div></div>
+      <div class="tip-item"><span class="tip-icon">🏋️</span><div class="tip-text"><strong>力量训练结合有氧</strong><br>每周3-4次力量训练保留肌肉，2-3次有氧加速燃脂。</div></div>
+      <div class="tip-item"><span class="tip-icon">🍽️</span><div class="tip-text"><strong>细嚼慢咽</strong><br>每口咀嚼20-30次，给大脑20分钟接收饱腹信号。</div></div>
+      <div class="tip-item"><span class="tip-icon">📝</span><div class="tip-text"><strong>记录饮食日志</strong><br>记录每日摄入有助于发现隐藏热量，提升减脂成功率30%以上。</div></div>
+      <div class="tip-item"><span class="tip-icon">🚫</span><div class="tip-text"><strong>远离加工食品</strong><br>减少高糖、高油、精加工食品，选择天然全食。</div></div>
+      <div class="tip-item"><span class="tip-icon">🧘</span><div class="tip-text"><strong>管理压力</strong><br>压力导致情绪性进食，尝试冥想、深呼吸或散步缓解。</div></div>
+    </div>
+  </div>
+
+  <!-- ============ Feedback Section ============ -->
+  <div class="section feedback-section">
+    <div class="section-title">说两句</div>
+    <p style="font-size:13px;color:var(--text-light);margin-bottom:16px;">你的意见帮助我们不断改进，每条反馈都会被认真对待 ❤️</p>
+    <form id="feedbackForm">
+      <div class="form-row">
+        <div class="form-group">
+          <label>⭐ 评分</label>
+          <div class="star-rating" id="starRating">
+            <span data-star="1">☆</span><span data-star="2">☆</span><span data-star="3">☆</span><span data-star="4">☆</span><span data-star="5">☆</span>
+          </div>
+          <input type="hidden" id="feedbackRating" value="0">
+          <div class="form-hint" id="hintFeedbackRating"></div>
+        </div>
+        <div class="form-group">
+          <label>📋 反馈类型</label>
+          <select class="select-field" id="feedbackType">
+            <option value="general">💡 使用体验</option>
+            <option value="feature">🆕 功能建议</option>
+            <option value="bug">🐛 问题报告</option>
+            <option value="praise">👍 好评鼓励</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>📝 反馈内容</label>
+        <textarea class="input-field feedback-textarea" id="feedbackMessage" rows="3" placeholder="请详细描述你的想法、建议或遇到的问题..." required></textarea>
+        <div class="form-hint" id="hintFeedbackMessage"></div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:auto;padding:12px 32px;">📨 提交反馈</button>
+      <p class="feedback-note">💾 首次提交会提示选择 <code>用户反馈/</code> 文件夹，之后自动保存（或 <code>python server.py</code> 启动服务器）</p>
+    </form>
+    <div class="feedback-success hidden" id="feedbackSuccess">
+      <span>✅</span> 感谢你的反馈！文件已保存至 <strong>用户反馈/</strong> 文件夹
+    </div>
+  </div>
+
+  <div class="dashboard-footer">
+    <p>📌 以上方案仅供参考，如有健康问题请咨询专业医生或营养师</p>
+    <button class="btn-reset" onclick="resetAll()">🔄 重新填写信息</button>
+  </div>
+</div>
+
+<!-- ============ Corner Motto ============ -->
+<div class="corner-motto hidden" id="cornerMotto" onclick="rotateMotto()" title="点击切换座右铭">
+  <span id="mottoText">日拱一卒</span>
+  <div class="motto-tap">点击切换 ▸</div>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/lifestyle.js"></script>
+
+<!-- PWA Service Worker Registration -->
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js')
+    .then(function(reg) {
+      console.log('[PWA] Service Worker 注册成功:', reg.scope);
+    })
+    .catch(function(err) {
+      console.warn('[PWA] Service Worker 注册失败:', err);
+    });
+}
+</script>
+</body>
+</html>

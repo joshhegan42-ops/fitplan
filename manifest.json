@@ -1,0 +1,18 @@
+{
+  "name": "减脂期饮食指南",
+  "short_name": "减脂指南",
+  "description": "科学定制减脂饮食方案，每日打卡追踪进度",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#1a1a2e",
+  "theme_color": "#D4AF37",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "images/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

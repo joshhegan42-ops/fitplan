@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+
+# 用户反馈 (本地隐私)
+用户反馈/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
